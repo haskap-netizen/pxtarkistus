@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 from pathlib import Path
 from typing import Any, Sequence
@@ -256,6 +257,31 @@ def laajenna_joukko(asiakas: PxWebAsiakas, nimi: str, joukko: dict[str, Any]) ->
     return siistitty
 
 
+UUSIN = ("", "uusin", "viimeisin", "tuorein")
+
+
+def ratkaise_verovuosi(pyydetty: str | None, roolit: Sequence[Any]) -> str:
+    """Palauttaa tarkistettavan verovuoden.
+
+    Arvo "uusin" (oletus) valitsee joukon tauluista tuoreimman julkaistun
+    vuoden, joten uuden verovuoden tultua asetuksia ei tarvitse muuttaa.
+    Nimetty vuosi palautetaan sellaisenaan; jos mikään taulu ei sisällä sitä,
+    siitä varoitetaan.
+    """
+    vuodet = sorted(
+        {str(v) for r in roolit for v in r.aika.arvot if re.fullmatch(r"\d{4}", str(v))}
+    )
+    arvo = str(pyydetty or "").strip()
+    if arvo.lower() in UUSIN:
+        if not vuodet:
+            raise JoukkoVirhe("Tauluista ei löytynyt yhtään verovuotta")
+        print(f"Tuorein julkaistu verovuosi: {vuodet[-1]}")
+        return vuodet[-1]
+    if vuodet and arvo not in vuodet:
+        print(f"  HUOM: verovuotta {arvo} ei löydy joukon tauluista (julkaistu: {vuodet[0]}–{vuodet[-1]})")
+    return arvo
+
+
 def _polku_joukolle(pohja: str | None, joukko: str) -> str | None:
     if not pohja:
         return None
@@ -270,11 +296,10 @@ def aja_joukko(
     kuittaussaannot: Sequence[Kuittaus] = (),
 ) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], dict[str, Any], pd.DataFrame]:
     joukko = a["joukot"][nimi]
-    verovuosi = str(args.verovuosi or a.get("verovuosi", "2024"))
     tunnusluvut = args.tunnusluvut.split(",") if args.tunnusluvut else a.get("tunnusluvut", ["Sum", "N"])
     valitut = [
         t.strip()
-        for t in (args.tarkistukset or "ristiin,osasummat,aikasarja,erahierarkia,alueet").split(",")
+        for t in (args.tarkistukset or a.get("tarkistukset") or "ristiin,osasummat,aikasarja,erahierarkia").split(",")
     ]
     # Näkymävertailussa myös keskiarvo ja mediaani: ne eivät ole additiivisia,
     # mutta koko maan tasolla niiden pitää olla samat joka näkymässä.
@@ -286,10 +311,15 @@ def aja_joukko(
     roolit = []
     ohitetut: list[str] = []
     rajatut = 0
+    pois_muuttujat = set(a.get("ohita_muuttujat") or [])
+    pois_muuttujan_takia = 0
     for polku, kiinnita, suod in taulut:
         meta = asiakas.metatiedot(polku)
         if not otsikko_kelpaa(meta.otsikko, suod):
             rajatut += 1
+            continue
+        if pois_muuttujat & {m.koodi for m in meta.muuttujat}:
+            pois_muuttujan_takia += 1
             continue
         try:
             r = tunnista_roolit(meta, a.get("luokitukset"), kiinnita)
@@ -302,10 +332,16 @@ def aja_joukko(
         roolit.append(r)
     if rajatut:
         print(f"  {rajatut} taulua rajattu pois otsikon perusteella (eri perusjoukko)")
+    if pois_muuttujan_takia:
+        print(
+            f"  {pois_muuttujan_takia} taulua ohitettu muuttujan perusteella "
+            f"({', '.join(sorted(pois_muuttujat))}; asetus ohita_muuttujat)"
+        )
     for o in ohitetut:
         print(f"  ohitettu – {o}")
     if not roolit:
         raise JoukkoVirhe(f"Joukossa {nimi} ei ole tarkistettavia tauluja")
+    verovuosi = ratkaise_verovuosi(args.verovuosi or a.get("verovuosi", "uusin"), roolit)
 
     if args.erat_tiedosto:
         erat = [r.strip() for r in Path(args.erat_tiedosto).read_text(encoding="utf-8").splitlines() if r.strip()]
@@ -425,16 +461,18 @@ def aja_joukko(
         + (" (näkymävertailu koko aikasarjalta)" if isinstance(ristiin_vuodet, list) else ""),
         "Tauluja": len(roolit),
         "Rajattu otsikon perusteella": rajatut,
+        "Ohitettu muuttujan perusteella": pois_muuttujan_takia,
         "Ohitettuja tauluja": len(ohitetut),
         "Tilastoeriä": len(erat),
         "Tarkistukset": ", ".join(valitut),
         "Ohjelmaversio": __version__,
+        "_verovuosi": verovuosi,
     }
     if os_kuvaus:
         meta_tiedot["Osasummat vuosilta"] = os_kuvaus
     if not kuitatut.empty:
         meta_tiedot["Kuitattuja havaintoja"] = f"{len(kuitatut)} (Kuitatut-välilehti)"
-    print(konsoliyhteenveto(havainnot, meta_tiedot))
+    print(konsoliyhteenveto(havainnot, _nakyvat(meta_tiedot)))
     return havainnot, aineistot, meta_tiedot, kuitatut
 
 
@@ -526,9 +564,9 @@ def komento_tarkista(args, a: dict[str, Any]) -> int:
         if len(nimet) > 1:
             # pitkässä ajossa jokaisen joukon tulos talteen heti
             osa = (Path(args.raportti) if args.raportti else JUURI / "raportit") / (
-                f"pxtarkistus_{nimi}_{args.verovuosi or a.get('verovuosi', '2024')}_{aikaleima()}.xlsx"
+                f"pxtarkistus_{nimi}_{meta['_verovuosi']}_{aikaleima()}.xlsx"
             )
-            kirjoita_excel(osa, havainnot, aineistot, meta, kuitatut=kuitatut)
+            kirjoita_excel(osa, havainnot, aineistot, _nakyvat(meta), kuitatut=kuitatut)
             print(f"Joukon raportti: {osa}")
 
     havainnot = (
@@ -536,7 +574,10 @@ def komento_tarkista(args, a: dict[str, Any]) -> int:
     )
     kuitatut = pd.concat(kaikki_kuitatut, ignore_index=True) if kaikki_kuitatut else pd.DataFrame()
     aineistot = {k: pd.concat(v, ignore_index=True) for k, v in kaikki_aineistot.items()}
-    verovuosi = str(args.verovuosi or a.get("verovuosi", "2024"))
+    if not joukkometa:
+        raise SystemExit("Yhtään joukkoa ei voitu tarkistaa")
+    joukkovuodet = sorted({m["_verovuosi"] for m in joukkometa})
+    verovuosi = "-".join(joukkovuodet)
     meta_tiedot: dict[str, Any] = {
         "Joukot": ", ".join(nimet),
         "Verovuosi": verovuosi,
@@ -568,8 +609,6 @@ def komento_tarkista(args, a: dict[str, Any]) -> int:
         meta_tiedot["Koko aineisto"] = "joukkokohtaisten raporttien _data_-tiedostoissa"
     for e in epaonnistuneet:
         meta_tiedot[f"OHITETTU {e.split(':')[0]}"] = e.split(": ", 1)[1]
-    if not joukkometa:
-        raise SystemExit("Yhtään joukkoa ei voitu tarkistaa")
 
     if len(nimet) > 1:
         print()
@@ -585,6 +624,11 @@ def komento_tarkista(args, a: dict[str, Any]) -> int:
     print(f"\nRaportti: {tiedosto}")
     virheita = int((havainnot["vakavuus"] == "virhe").sum()) if not havainnot.empty else 0
     return 1 if virheita else 0
+
+
+def _nakyvat(meta: dict[str, Any]) -> dict[str, Any]:
+    """Raportille vain näytettävät kentät (alaviivalla alkavat ovat sisäisiä)."""
+    return {k: v for k, v in meta.items() if not k.startswith("_")}
 
 
 def komento_vertaa(args, a: dict[str, Any]) -> int:
@@ -701,7 +745,10 @@ def main(argv: list[str] | None = None) -> int:
         "tarkista", parents=[yhteiset], help="aja tarkistukset ja kirjoita raportti"
     )
     t.add_argument("--joukko", required=True, help="joukon nimi, pilkulla erotettu lista tai 'kaikki'")
-    t.add_argument("--verovuosi")
+    t.add_argument(
+        "--verovuosi",
+        help="tarkistettava vuosi, esim. 2025, tai 'uusin' = tuorein julkaistu (oletus asetuksista)",
+    )
     t.add_argument(
         "--vuodet",
         help="'kaikki' vertaa näkymiä jokaiselta verovuodelta (aikasarjatarkistus hakee "
@@ -713,7 +760,8 @@ def main(argv: list[str] | None = None) -> int:
         "Kaikki vuodet moninkertaistaa haettavan datan, joten ajo kestää tunteja.",
     )
     t.add_argument(
-        "--tarkistukset", help="pilkkulista: ristiin,osasummat,aikasarja,erahierarkia,alueet"
+        "--tarkistukset", help="pilkkulista: ristiin,osasummat,aikasarja,erahierarkia,alueet "
+        "(oletus asetuksista; alueet vaatii postinumerotaulut)"
     )
     t.add_argument("--tunnusluvut", help="esim. Sum,N")
     t.add_argument("--erat-tiedosto", help="tekstitiedosto, yksi erätunnus per rivi")
