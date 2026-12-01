@@ -892,3 +892,17 @@ def aja_kaikki() -> int:
 
 if __name__ == "__main__":
     sys.exit(aja_kaikki())
+
+
+def test_ratkaise_verovuosi_uusin():
+    from types import SimpleNamespace
+
+    from pxtarkistus.cli import ratkaise_verovuosi
+
+    def taulu(*vuodet):
+        return SimpleNamespace(aika=SimpleNamespace(arvot=list(vuodet)))
+
+    roolit = [taulu("2022", "2023", "2024"), taulu("2025"), taulu("2018")]
+    assert ratkaise_verovuosi("uusin", roolit) == "2025"
+    assert ratkaise_verovuosi(None, roolit) == "2025"
+    assert ratkaise_verovuosi("2024", roolit) == "2024"
