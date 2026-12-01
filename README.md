@@ -154,6 +154,10 @@ kuudesta osasta, tuloverot seitsemästä ja osingot listatuista yhtiöistä
 
 ### E. Kunnan luku vs. postinumeroalueiden summa (`alueet`)
 
+> Oletuksena pois päältä: postinumeronäkymiä ei tarkisteta (asetukset
+> `tarkistukset` ja `ohita_muuttujat: ["Kuntapostinumero"]`). Palauta ne
+> asetuksiin, jos tarkistus halutaan taas mukaan.
+
 Aluenäkymä (06) julkaisee kunnan luvun suoraan, postinumeronäkymä (08) saman
 kunnan postinumeroalueittain (`005_62710`, `005_ZZZPL`, `005_MUUKN`).
 Kuntanumerointi on molemmissa sama, joten jokaisen kunnan
@@ -184,7 +188,7 @@ komento `pxtarkistus` ilman `python aja.py` -alkua:
 
 ```bash
 pip install .
-pxtarkistus tarkista --joukko kaikki --verovuosi 2024
+pxtarkistus tarkista --joukko kaikki
 ```
 
 Asennettunakin komento lukee `asetukset.yaml`-tiedoston työhakemistosta ja
@@ -210,7 +214,8 @@ python aja.py muuttujat --taulu Henkiloasiakkaiden_tuloverot/lopulliset/alue/tul
 python aja.py erat --taulu Henkiloasiakkaiden_tuloverot/lopulliset/kuntaryh/kuntaryh_101.px --haku osinko
 
 # 4. Aja tarkistukset ja kirjoita Excel-raportti
-python aja.py tarkista --joukko kaikki --verovuosi 2024
+python aja.py tarkista --joukko kaikki                  # tuorein julkaistu verovuosi
+python aja.py tarkista --joukko kaikki --verovuosi 2024  # kiinteä vuosi
 
 # näkymävertailu koko aikasarjalta, koko erävalikoimalla
 python aja.py tarkista --joukko kaikki --vuodet kaikki --max-erat 1000
@@ -256,10 +261,10 @@ Komennolle `tarkista`:
 | Valitsin | Merkitys |
 |---|---|
 | `--joukko` | joukon nimi, pilkkulista tai `kaikki` (pakollinen) |
-| `--verovuosi` | tarkistettava vuosi (oletus asetuksista) |
+| `--verovuosi` | tarkistettava vuosi, esim. `2025`; oletus `uusin` = tuorein julkaistu vuosi |
 | `--vuodet kaikki` | näkymävertailu koko aikasarjalta |
 | `--osasummavuodet` | osasummien vuodet: `kaikki` tai pilkkulista |
-| `--tarkistukset` | mitkä tarkistukset ajetaan: `ristiin,osasummat,aikasarja,erahierarkia,alueet` |
+| `--tarkistukset` | mitkä tarkistukset ajetaan: `ristiin,osasummat,aikasarja,erahierarkia,alueet` (oletus asetuksista: ilman `alueet`-tarkistusta) |
 | `--tunnusluvut` | esim. `Sum,N` |
 | `--erat-tiedosto` | tekstitiedosto, yksi erätunnus per rivi |
 | `--max-erat` | montako tilastoerää otetaan mukaan |

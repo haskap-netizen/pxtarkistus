@@ -8,6 +8,18 @@ Versiot 1.3.0 ja sitä uudemmat on kirjattu julkaisuhetkellä. Sitä vanhemmat
 merkinnät on koottu jälkikäteen koodin perusteella, eikä niille ole tarkkaa
 päivämäärää.
 
+## 1.6.0 (2026-12-01)
+
+- Verovuosi 2025 mukaan: oletusvuosi on nyt `uusin`, joka valitsee joukon
+  tauluista tuoreimman julkaistun verovuoden. Asetuksia ei tarvitse enää
+  päivittää uuden vuoden tullessa. Kiinteän vuoden voi edelleen antaa
+  (`--verovuosi 2024` tai `verovuosi: "2024"`), ja jos sitä ei löydy
+  tauluista, siitä varoitetaan. Raporttitiedoston nimeen tulee todellinen vuosi.
+- Postinumeronäkymiä ei tarkisteta: kansio 08 poistettu joukosta
+  `henkilo_yleisesti`, ja uusi asetus `ohita_muuttujat: ["Kuntapostinumero"]`
+  ohittaa postinumerotaulut kaikista joukoista. Tarkistus E (`alueet`) on pois
+  oletustarkistuksista (uusi asetus `tarkistukset`).
+
 ## 1.5.1 (2026-09-29)
 
 Dokumentaatio ja paketointi; tarkistuslogiikka ennallaan.

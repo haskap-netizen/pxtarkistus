@@ -18,7 +18,16 @@ max_solut: 40000            # tätä suuremmat kyselyt paloitellaan. Isompi arvo
                             # jolloin välimuistissa olevat haut tehdään uudelleen.
 aikakatkaisu_s: 300         # suurimmat taulut (postinumerot) ovat hitaita
 
-verovuosi: "2024"
+verovuosi: "uusin"         # tuorein julkaistu vuosi; tai kiinteä vuosi, esim. "2025"
+
+# Ajettavat tarkistukset. Tarkistus "alueet" (kunta vs. postinumeroalueiden
+# summa) on pois, koska postinumeronäkymiä ei tarkisteta.
+tarkistukset: "ristiin,osasummat,aikasarja,erahierarkia"
+
+# Taulut, joissa on jokin näistä muuttujista, ohitetaan kaikista joukoista.
+# Postinumeronäkymät (kansio 08 ja muut Kuntapostinumero-taulut) jätetään
+# tarkistamatta. Poista rivi, jos ne halutaan taas mukaan.
+ohita_muuttujat: ["Kuntapostinumero"]
 tunnusluvut: ["Sum", "N"]
 max_erat: 80                # montako tilastoerää otetaan mukaan kerralla
 
@@ -110,7 +119,7 @@ joukot:
     kansiot:
       - "Henkiloasiakkaiden_tuloverot/lopulliset/alue"           # 06
       - "Henkiloasiakkaiden_tuloverot/lopulliset/kuntaryh"       # 07
-      - "Henkiloasiakkaiden_tuloverot/lopulliset/postinum"       # 08
+      # 08 postinum: ei tarkisteta (ks. ohita_muuttujat)
       - "Henkiloasiakkaiden_tuloverot/lopulliset/seurakunta"     # 09
       - "Henkiloasiakkaiden_tuloverot/lopulliset/perhetyyp"      # 10
       - "Henkiloasiakkaiden_tuloverot/lopulliset/koulutus"       # 11
