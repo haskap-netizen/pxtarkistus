@@ -196,7 +196,8 @@ def _ristiriita_ilman_enemmistoa(
     pros = _ero_pros(ero, pienin)
     return Havainto(
         tarkistus="ristiin",
-        vakavuus="virhe" if abs(pros or 0) > 1 else "varoitus",
+        # Sama perusjoukko -> luvun pitää olla sama; pyöristystä suurempi ero on virhe.
+        vakavuus="virhe",
         era=era,
         era_nimi=nimet.get(era, ""),
         verovuosi=str(ryhma["verovuosi"].iloc[0]),
@@ -365,7 +366,9 @@ def tarkista_ristiin(
             havainnot.append(
                 Havainto(
                     tarkistus="ristiin",
-                    vakavuus="virhe" if abs(_ero_pros(ero, perusarvo) or 0) > 1 else "varoitus",
+                    # Sama perusjoukko -> luvun pitää olla sama joka näkymässä.
+                    # Pyöristysvaran ylittävä ero on virhe, olipa se kuinka pieni tahansa.
+                    vakavuus="virhe",
                     era=era,
                     era_nimi=nimet.get(era, ""),
                     verovuosi=str(rivi["verovuosi"]),
@@ -599,6 +602,35 @@ def tarkista_osasummat(
                     if not toleranssi.merkittava(
                         ero, yhteensa_arvo, solut=len(ositus.koodit), pyoristyva=pyoristyva
                     ):
+                        continue
+                    if puuttuvia and ero > 0 and not ositus.paateltu and (
+                        str(tunnusluku) == "N" or bool((osat.dropna() >= 0).all())
+                    ):
+                        # Näkyvien luokkien summa ylittää jo Yhteensä-arvon. Peitto
+                        # ei voi selittää tätä: piilotettu luokka voi vain kasvattaa
+                        # summaa (lukumäärä ei ole koskaan negatiivinen). Euromäärissä
+                        # piilotettu luokka voisi periaatteessa olla negatiivinen,
+                        # joten summasta tulee varoitus, lukumäärästä virhe.
+                        havainnot.append(
+                            Havainto(
+                                tarkistus="osasummat",
+                                vakavuus="virhe" if str(tunnusluku) == "N" else "varoitus",
+                                era=str(era),
+                                era_nimi=nimet.get(str(era), ""),
+                                verovuosi=vuosi,
+                                tunnusluku=str(tunnusluku),
+                                kohde=f"{r.tunniste} :: {kohde.koodi} [{ositus.nimi}]",
+                                vertailukohta=f"{kohde.koodi}={kohde.yhteensa}",
+                                odotettu=yhteensa_arvo,
+                                saatu=osasumma,
+                                ero=ero,
+                                ero_pros=_ero_pros(ero, yhteensa_arvo),
+                                kuvaus=(
+                                    f"Näkyvien luokkien summa ylittää Yhteensä-arvon, vaikka "
+                                    f"{puuttuvia} luokkaa on peitetty – peitto ei selitä eroa"
+                                ),
+                            )
+                        )
                         continue
                     if puuttuvia:
                         # osa luokista on piilotettu tietosuojasyistä -> summaa ei

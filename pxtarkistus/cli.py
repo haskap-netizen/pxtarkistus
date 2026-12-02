@@ -7,7 +7,7 @@ Esimerkit:
     python aja.py kartoita --juuri Henkiloasiakkaiden_tuloverot
     python aja.py muuttujat --taulu Henkiloasiakkaiden_tuloverot/lopulliset/alue/tulot_102.px
     python aja.py erat --taulu Henkiloasiakkaiden_tuloverot/lopulliset/alue/tulot_102.px --haku palkka
-    python aja.py tarkista --joukko kaikki --vuodet kaikki --max-erat 1000
+    python aja.py tarkista --joukko kaikki --vuodet kaikki
     python aja.py tarkista --joukko henkilo_yleisesti --verovuosi 2024
     python aja.py tarkista --joukko henkilo_kaikki,henkilo_yel --tarkistukset ristiin,aikasarja
     python aja.py tarkista --joukko henkilo_kaikki --tuore
@@ -371,18 +371,26 @@ def aja_joukko(
 
     if args.erat_tiedosto:
         erat = [r.strip() for r in Path(args.erat_tiedosto).read_text(encoding="utf-8").splitlines() if r.strip()]
+        ristiin_erat = erat
     else:
-        # yhden taulun joukossa kaikki erät; muuten vähintään kahdessa taulussa olevat
-        erat = jaetut_erat(roolit, vahintaan=2 if len(roolit) > 1 else 1)
+        # Näkymävertailuun kelpaavat vain vähintään kahdessa taulussa olevat
+        # erät (muuten ei ole mihin verrata). Muut tarkistukset (osasummat,
+        # aikasarja, erähierarkia) koskevat jokaista erää, myös vain yhdessä
+        # taulussa julkaistuja.
+        erat = jaetut_erat(roolit, vahintaan=1)
+        ristiin_erat = jaetut_erat(roolit, vahintaan=2 if len(roolit) > 1 else 1)
     if not erat:
         raise JoukkoVirhe(
-            f"Joukon {nimi} tauluilla ei ole yhtään yhteistä tilastoerää. "
+            f"Joukon {nimi} tauluilla ei ole yhtään tilastoerää. "
             "Tarkista joukon taulut tai anna erät --erat-tiedosto-valitsimella."
         )
-    max_erat = int(args.max_erat or a.get("max_erat", 80))
-    if len(erat) > max_erat:
-        print(f"Eriä {len(erat)}, rajataan {max_erat} kattavimpaan (--max-erat muuttaa).")
-        erat = erat[:max_erat]
+    raja = args.max_erat or a.get("max_erat") or "kaikki"
+    if str(raja).strip().lower() != "kaikki" and len(erat) > int(raja):
+        print(f"Eriä {len(erat)}, rajataan {int(raja)} kattavimpaan (--max-erat muuttaa).")
+        erat = erat[: int(raja)]
+        ristiin_erat = [e for e in ristiin_erat if e in set(erat)]
+    else:
+        print(f"Tarkistetaan kaikki {len(erat)} erää ({len(ristiin_erat)} useassa taulussa).")
 
     tol = Toleranssi(
         absoluuttinen=float((a.get("toleranssi") or {}).get("absoluuttinen", 1.0)),
@@ -406,7 +414,7 @@ def aja_joukko(
     if "ristiin" in valitut and len(roolit) > 1:
         print("Tarkistus A: sama erä eri näkymissä ...")
         hav, data = tarkista_ristiin(
-            asiakas, roolit, ristiin_vuodet, erat=erat, tunnusluvut=ristiin_tl,
+            asiakas, roolit, ristiin_vuodet, erat=ristiin_erat, tunnusluvut=ristiin_tl,
             toleranssi=tol, vertailutaulu=joukko.get("vertailutaulu"),
         )
         kaikki_havainnot += hav
@@ -791,7 +799,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     t.add_argument("--tunnusluvut", help="esim. Sum,N")
     t.add_argument("--erat-tiedosto", help="tekstitiedosto, yksi erätunnus per rivi")
-    t.add_argument("--max-erat", type=int)
+    t.add_argument(
+        "--max-erat", type=int, help="rajaa tarkistettavat erät näin moneen (oletus: kaikki erät)"
+    )
     t.add_argument("--raportti", help="raporttihakemisto")
     t.add_argument(
         "--kuittaukset",
