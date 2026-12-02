@@ -928,3 +928,34 @@ def test_kiinnita_uusimpaan():
         "Alueluokitusvuosi": "2023"
     }
     assert kiinnita_uusimpaan(meta, {}, []) == {}
+
+
+def test_osasummat_ylitys_vaikka_peitetty(monkeypatch):
+    """Näkyvien luokkien summa > Yhteensä on virhe, vaikka jokin luokka on peitetty."""
+    import testit.simulaattori as sim
+
+    alkuperainen = sim.arvo
+    kohde = ("testi/alue.px", "HVT_TULOT_80", "2024")
+
+    def muokattu(taulu, era, vuosi, tunnusluku, luokka):
+        v = alkuperainen(taulu, era, vuosi, tunnusluku, luokka)
+        if (taulu, era, vuosi) == kohde and tunnusluku in ("N", "Sum"):
+            alue = luokka.get("Alue")
+            if alue == "02":
+                return None  # peitetty
+            if alue == "01":
+                return v * 3  # 1,2 x Yhteensä -> ylittää yksinään
+        return v
+
+    monkeypatch.setattr(sim, "arvo", muokattu)
+    with tempfile.TemporaryDirectory() as d:
+        asiakas = _asiakas(Path(d))
+        havainnot, _ = tarkista_osasummat(
+            asiakas, _roolit(asiakas), "2024", tunnusluvut=["Sum", "N"], toleranssi=Toleranssi()
+        )
+        ylitys = [h for h in havainnot if "peitto ei selitä" in h.kuvaus]
+        assert {(h.era, h.tunnusluku, h.vakavuus) for h in ylitys} == {
+            ("HVT_TULOT_80", "N", "virhe"),
+            ("HVT_TULOT_80", "Sum", "varoitus"),
+        }, ylitys
+        assert all("[maakunnat]" in h.kohde for h in ylitys)
