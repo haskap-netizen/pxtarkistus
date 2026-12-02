@@ -28,6 +28,12 @@ tarkistukset: "ristiin,osasummat,aikasarja,erahierarkia"
 # Postinumeronäkymät (kansio 08 ja muut Kuntapostinumero-taulut) jätetään
 # tarkistamatta. Poista rivi, jos ne halutaan taas mukaan.
 ohita_muuttujat: ["Kuntapostinumero"]
+
+# Muuttujat, jotka kiinnitetään uusimpaan arvoonsa kaikissa tauluissa. Niillä ei
+# ole Yhteensä-arvoa, joten ilman kiinnitystä taulu jäisi tarkistamatta.
+# Taulu alue_999 julkaisee luvut usean vuoden alueluokituksella; uusin
+# luokitus vastaa muiden aluetaulujen kuntajakoa.
+kiinnita_uusimpaan: ["Alueluokitusten vuosi"]
 tunnusluvut: ["Sum", "N"]
 max_erat: 80                # montako tilastoerää otetaan mukaan kerralla
 

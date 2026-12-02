@@ -8,6 +8,16 @@ Versiot 1.3.0 ja sitä uudemmat on kirjattu julkaisuhetkellä. Sitä vanhemmat
 merkinnät on koottu jälkikäteen koodin perusteella, eikä niille ole tarkkaa
 päivämäärää.
 
+## 1.6.1 (2026-12-02)
+
+- Taulu `alue/alue_999.px` tarkistetaan: uusi asetus `kiinnita_uusimpaan`
+  kiinnittää muuttujan "Alueluokitusten vuosi" uusimpaan luokitusvuoteen.
+  Muuttujalla ei ole Yhteensä-arvoa, joten taulu jäi aiemmin kokonaan
+  vertailun ulkopuolelle.
+- `kuittaukset.yaml`: erien 5.1.3.3 (vuokratulot muusta omaisuudesta) ja
+  5.1.13 (muut pääomatulot yhtymistä) vuoden 2025 aikasarjahypyt kuitattu,
+  koska erien sisältö muuttui.
+
 ## 1.6.0 (2026-12-01)
 
 - Verovuosi 2025 mukaan: oletusvuosi on nyt `uusin`, joka valitsee joukon

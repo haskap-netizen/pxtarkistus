@@ -1,0 +1,19 @@
+# Kuittaukset – jo selvitetyt havainnot pois raportin päältä.
+# Muoto ja kentät: ks. kuittaukset.esimerkki.yaml.
+
+kuittaukset:
+  - tunnus: vuokratulot-muusta-omaisuudesta-2025
+    syy: >
+      Erän 5.1.3.3 sisältö muuttui verovuonna 2025, joten hyppy vuodesta 2024
+      on odotettu (todettu 2.12.2026).
+    tarkistus: aikasarja
+    era: HVT_TULOT_660
+    verovuosi: "2025"
+
+  - tunnus: yhtymien-paaomatulot-2025
+    syy: >
+      Erän 5.1.13 sisältö muuttui verovuonna 2025, joten hyppy vuodesta 2024
+      on odotettu (todettu 2.12.2026).
+    tarkistus: aikasarja
+    era: HVT_TULOT_760
+    verovuosi: "2025"
