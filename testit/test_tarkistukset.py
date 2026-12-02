@@ -906,3 +906,25 @@ def test_ratkaise_verovuosi_uusin():
     assert ratkaise_verovuosi("uusin", roolit) == "2025"
     assert ratkaise_verovuosi(None, roolit) == "2025"
     assert ratkaise_verovuosi("2024", roolit) == "2024"
+
+
+def test_kiinnita_uusimpaan():
+    from types import SimpleNamespace
+
+    from pxtarkistus.cli import kiinnita_uusimpaan
+
+    def muuttuja(koodi, teksti, arvot):
+        return SimpleNamespace(koodi=koodi, teksti=teksti, arvot=arvot)
+
+    meta = SimpleNamespace(
+        muuttujat=[
+            muuttuja("Alueluokitusvuosi", "Alueluokitusten vuosi", ["2023", "2025", "2024"]),
+            muuttuja("Alue", "Alue", ["000", "005"]),
+        ]
+    )
+    assert kiinnita_uusimpaan(meta, {}, ["Alueluokitusten vuosi"]) == {"Alueluokitusvuosi": "2025"}
+    # joukon oma kiinnitys menee edelle
+    assert kiinnita_uusimpaan(meta, {"Alueluokitusvuosi": "2023"}, ["alueluokitusten vuosi"]) == {
+        "Alueluokitusvuosi": "2023"
+    }
+    assert kiinnita_uusimpaan(meta, {}, []) == {}
