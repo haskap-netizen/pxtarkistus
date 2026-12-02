@@ -282,6 +282,31 @@ def ratkaise_verovuosi(pyydetty: str | None, roolit: Sequence[Any]) -> str:
     return arvo
 
 
+def kiinnita_uusimpaan(meta: Any, kiinnita: dict[str, str], muuttujat: Sequence[str]) -> dict[str, str]:
+    """Kiinnittää luetellut muuttujat uusimpaan arvoonsa.
+
+    Esim. taulu alue_999 julkaisee samat luvut usean vuoden alueluokituksella
+    (muuttuja "Alueluokitusten vuosi"). Muuttujalla ei ole Yhteensä-arvoa, joten
+    ilman kiinnitystä koko taulu jäisi tarkistamatta. Uusin luokitus vastaa
+    muiden aluetaulujen kuntajakoa. Muuttujan voi antaa koodina tai tekstinä;
+    joukon oma kiinnitys menee edelle.
+    """
+    nimet = {str(n).strip().lower() for n in muuttujat}
+    if not nimet:
+        return kiinnita
+    tulos = dict(kiinnita)
+    for m in meta.muuttujat:
+        if m.koodi in tulos or not m.arvot:
+            continue
+        if m.koodi.strip().lower() not in nimet and m.teksti.strip().lower() not in nimet:
+            continue
+        if all(re.fullmatch(r"\d+", str(v)) for v in m.arvot):
+            tulos[m.koodi] = max(m.arvot, key=int)
+        else:
+            tulos[m.koodi] = m.arvot[-1]
+    return tulos
+
+
 def _polku_joukolle(pohja: str | None, joukko: str) -> str | None:
     if not pohja:
         return None
@@ -321,6 +346,7 @@ def aja_joukko(
         if pois_muuttujat & {m.koodi for m in meta.muuttujat}:
             pois_muuttujan_takia += 1
             continue
+        kiinnita = kiinnita_uusimpaan(meta, kiinnita, a.get("kiinnita_uusimpaan") or [])
         try:
             r = tunnista_roolit(meta, a.get("luokitukset"), kiinnita)
         except KiinnitysVirhe as e:
