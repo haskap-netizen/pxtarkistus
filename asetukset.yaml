@@ -35,7 +35,7 @@ ohita_muuttujat: ["Kuntapostinumero"]
 # luokitus vastaa muiden aluetaulujen kuntajakoa.
 kiinnita_uusimpaan: ["Alueluokitusten vuosi"]
 tunnusluvut: ["Sum", "N"]
-max_erat: 80                # montako tilastoerää otetaan mukaan kerralla
+max_erat: "kaikki"          # kaikki erät; numero rajaa kattavimpiin (esim. 30 koeajoon)
 
 toleranssi:
   absoluuttinen: 1.0        # euroa / kappaletta

@@ -8,6 +8,28 @@ Versiot 1.3.0 ja sitä uudemmat on kirjattu julkaisuhetkellä. Sitä vanhemmat
 merkinnät on koottu jälkikäteen koodin perusteella, eikä niille ole tarkkaa
 päivämäärää.
 
+## 1.7.0 (2026-12-02)
+
+- Kaikki erät tarkistetaan oletuksena. Aiemmin oletus oli 80 kattavinta
+  erää joukkoa kohden (`max_erat: 80`), joten osa eristä jäi tarkistamatta.
+  `max_erat: "kaikki"` on uusi oletus; numerolla voi yhä rajata esim. koeajoa.
+- Osasummat, aikasarja ja erähierarkia tarkistavat myös erät, jotka on
+  julkaistu vain yhdessä joukon taulussa. Näkymävertailu koskee edelleen
+  vain useassa taulussa olevia eriä, koska muuten ei ole mihin verrata.
+- Näkymävertailussa (A) jokainen pyöristysvaran ylittävä ero on virhe.
+  Aiemmin alle 1 %:n ero oli vain varoitus, vaikka saman perusjoukon luvun
+  pitää olla sama joka näkymässä.
+
+## 1.6.2 (2026-12-02)
+
+- Osasummatarkistus (B) löytää virheen myös silloin, kun osa luokista on
+  peitetty ('..'). Jos näkyvien luokkien summa ylittää jo Yhteensä-arvon,
+  peitto ei voi selittää eroa, koska piilotettu luokka voi vain kasvattaa
+  summaa. Lukumäärästä (N) tulee virhe ja euromäärästä varoitus, koska
+  euromääräinen luokka voisi periaatteessa olla negatiivinen. Aiemmin kaikki
+  ositukset, joissa oli yksikin peitetty luokka, ohitettiin vertaamatta.
+  Päätellyt (varmistamattomat) ositukset jätetään tämän ulkopuolelle.
+
 ## 1.6.1 (2026-12-02)
 
 - Taulu `alue/alue_999.px` tarkistetaan: uusi asetus `kiinnita_uusimpaan`

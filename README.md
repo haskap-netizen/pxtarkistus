@@ -218,10 +218,10 @@ python aja.py tarkista --joukko kaikki                  # tuorein julkaistu vero
 python aja.py tarkista --joukko kaikki --verovuosi 2024  # kiinteä vuosi
 
 # näkymävertailu koko aikasarjalta, koko erävalikoimalla
-python aja.py tarkista --joukko kaikki --vuodet kaikki --max-erat 1000
+python aja.py tarkista --joukko kaikki --vuodet kaikki
 
 # osasummat koko aikasarjalta (pitkä ajo)
-python aja.py tarkista --joukko henkilo_kaikki --tarkistukset osasummat --osasummavuodet kaikki --max-erat 1000
+python aja.py tarkista --joukko henkilo_kaikki --tarkistukset osasummat --osasummavuodet kaikki
 
 # vain osa tarkistuksista, harvemmilla erillä
 python aja.py tarkista --joukko henkilo_yleisesti --tarkistukset ristiin,aikasarja --max-erat 30
@@ -267,7 +267,7 @@ Komennolle `tarkista`:
 | `--tarkistukset` | mitkä tarkistukset ajetaan: `ristiin,osasummat,aikasarja,erahierarkia,alueet` (oletus asetuksista: ilman `alueet`-tarkistusta) |
 | `--tunnusluvut` | esim. `Sum,N` |
 | `--erat-tiedosto` | tekstitiedosto, yksi erätunnus per rivi |
-| `--max-erat` | montako tilastoerää otetaan mukaan |
+| `--max-erat` | rajaa tilastoerät näin moneen (oletus: kaikki erät) |
 | `--raportti` | raporttihakemisto (oletus `raportit/`) |
 | `--kuittaukset` | kuittaustiedosto (oletus `kuittaukset.yaml`, jos on) |
 | `--tilannevedos` | revisiovertailun vedostiedosto |
@@ -371,7 +371,7 @@ Useampi joukko ajetaan yhteen raporttiin, jossa jokaisella rivillä on
 `joukko`-sarake:
 
 ```bash
-python aja.py tarkista --joukko kaikki --vuodet kaikki --max-erat 1000
+python aja.py tarkista --joukko kaikki --vuodet kaikki
 python aja.py tarkista --joukko henkilo_kaikki,henkilo_yleisesti
 ```
 
@@ -495,9 +495,11 @@ Jos `python-calamine`-paketti on asennettu, suuren työkirjan luku on
 moninkertaisesti nopeampi (`pip install python-calamine`), mutta se ei ole
 pakollinen.
 
-Vakavuudet: **virhe** (osasummat eivät täsmää määritellyllä osituksella, tai
-yli 1 %:n ero näkymien välillä), **varoitus** (ero selittyy mahdollisesti
-puuttuvilla soluilla tai on pieni), **huomio** (aikasarjan hyppy, revisio,
+Vakavuudet: **virhe** (osasummat eivät täsmää määritellyllä osituksella,
+näkyvien luokkien lukumäärä ylittää Yhteensä-arvon peitosta huolimatta, tai
+pyöristysvaran ylittävä ero näkymien välillä), **varoitus** (ero selittyy
+mahdollisesti puuttuvilla soluilla, tai euromääräinen ylitys peitetyssä
+osituksessa), **huomio** (aikasarjan hyppy, revisio,
 päätellyn osituksen poikkeama, kohta jota ei voitu tarkistaa).
 
 Tyhjä solu ei ole automaattisesti virhe: PxWebissä pieniä soluja piilotetaan
